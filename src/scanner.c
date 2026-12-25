@@ -1,4 +1,5 @@
 #define HTML_CASE_SENSITIVE_TAGS
+#define HTML_CUSTOM_START_TAG
 #define HTML_NO_ENTRY_POINTS
 #include "html/scanner.c"
 
@@ -10,6 +11,7 @@ enum {
     ATTRIBUTE_BACKTICK_STRING,
     PERMISSIBLE_TEXT,
     FRAGMENT_TAG_DELIM,
+    RAW_ELEMENT_START_TAG_NAME,
 };
 
 // Fragments and interpolations share the tag stack. Both are custom tags under names that no scanned tag can have: a
@@ -293,12 +295,11 @@ static bool scan_frontmatter(TSLexer *lexer) {
     return true;
 }
 
-// The JavaScript of an attribute, up to the unbalanced `}`.
-static bool scan_attribute_expression(TSLexer *lexer) {
+// Consumes the JavaScript of an attribute, up to the unbalanced `}`.
+static void skip_attribute_expression(TSLexer *lexer) {
     uint32_t braces = 0;
     Code code = {0};
 
-    lexer->result_symbol = ATTRIBUTE_JS_EXPR;
     while (!lexer->eof(lexer)) {
         int32_t c = lexer->lookahead;
         if (c == '}' && braces == 0) {
@@ -321,6 +322,11 @@ static bool scan_attribute_expression(TSLexer *lexer) {
         }
         code_read(&code, c);
     }
+}
+
+static bool scan_attribute_expression(TSLexer *lexer) {
+    lexer->result_symbol = ATTRIBUTE_JS_EXPR;
+    skip_attribute_expression(lexer);
     lexer->mark_end(lexer);
     return true;
 }
@@ -371,6 +377,173 @@ static bool scan_permissible_text(Scanner *scanner, TSLexer *lexer) {
     return has_text;
 }
 
+// Consumes the attributes of a start tag and its `>`, and reports whether `is:raw` is among them. A self-closing or
+// unfinished tag has no content, and a `<` ends the search so that unfinished tags do not rescan the file.
+static bool scan_has_is_raw(TSLexer *lexer) {
+    static const char IS_RAW[] = "is:raw";
+    bool found = false;
+    bool slash = false;
+
+    while (!lexer->eof(lexer)) {
+        int32_t c = lexer->lookahead;
+        if (c == '>') {
+            advance(lexer);
+            return found && !slash;
+        }
+        if (c == '<') {
+            return false;
+        }
+        slash = c == '/';
+        if (c == '{') {
+            advance(lexer);
+            skip_attribute_expression(lexer);
+            advance(lexer);
+        } else if (c == '=') {
+            advance(lexer);
+            while (iswspace(lexer->lookahead)) {
+                advance(lexer);
+            }
+            int32_t quote = lexer->lookahead;
+            if (quote == '"' || quote == '\'') {
+                advance(lexer);
+                while (!lexer->eof(lexer) && lexer->lookahead != quote) {
+                    advance(lexer);
+                }
+                advance(lexer);
+            } else if (quote == '`') {
+                skip_template_string(lexer);
+            } else if (quote != '{') {
+                while (!lexer->eof(lexer) && !iswspace(lexer->lookahead) && lexer->lookahead != '>' &&
+                       lexer->lookahead != '<') {
+                    advance(lexer);
+                }
+            }
+        } else if (c == '/' || c == '"' || c == '\'' || c == '`' || iswspace(c)) {
+            advance(lexer);
+        } else {
+            unsigned length = 0;
+            bool matches = true;
+            while (!lexer->eof(lexer) && !iswspace(lexer->lookahead) && lexer->lookahead != '=' &&
+                   lexer->lookahead != '>' && lexer->lookahead != '<' && lexer->lookahead != '/' &&
+                   lexer->lookahead != '{') {
+                matches = matches && length < sizeof(IS_RAW) - 1 && lexer->lookahead == IS_RAW[length];
+                length++;
+                advance(lexer);
+            }
+            found = found || (matches && length == sizeof(IS_RAW) - 1);
+        }
+    }
+    return false;
+}
+
+// The name an end tag of this element is written with, or NULL where it is not known.
+static const char *end_tag_name(const Tag *tag, uint32_t *size) {
+    if (tag->type == CUSTOM) {
+        // A name cut for being too long ends in a hash.
+        *size = tag->custom_tag_name.size;
+        return *size > 0 && *size < MAX_TAG_NAME_LENGTH ? tag->custom_tag_name.contents : NULL;
+    }
+    for (unsigned i = 0; i < sizeof(TAG_TYPES_BY_TAG_NAME) / sizeof(TagMapEntry); i++) {
+        if (TAG_TYPES_BY_TAG_NAME[i].tag_type == tag->type) {
+            *size = (uint32_t)strlen(TAG_TYPES_BY_TAG_NAME[i].tag_name);
+            return TAG_TYPES_BY_TAG_NAME[i].tag_name;
+        }
+    }
+    return NULL;
+}
+
+// Consumes the name of `tag` and reports whether a tag name ends right after it. Only an all-lowercase name is an
+// HTML element, whose entry in the table is in capitals.
+static bool scan_name_of(TSLexer *lexer, const Tag *tag) {
+    uint32_t size = 0;
+    const char *name = end_tag_name(tag, &size);
+    if (name == NULL) {
+        return false;
+    }
+    bool is_custom = tag->type == CUSTOM;
+    uint32_t i = 0;
+    while (i < size) {
+        // A custom name is kept as UTF-8, and only its ASCII is compared.
+        int32_t expected = (uint8_t)name[i];
+        if (!is_custom && expected >= 'A' && expected <= 'Z') {
+            expected += 'a' - 'A';
+        }
+        if (expected >= 0x80 || lexer->lookahead != expected) {
+            return false;
+        }
+        advance(lexer);
+        i++;
+    }
+    return lexer->eof(lexer) || iswspace(lexer->lookahead) || lexer->lookahead == '/' || lexer->lookahead == '>';
+}
+
+// Whether the end tag of `tag` follows. Without it the element is read as markup, which lets an ancestor's end tag
+// close it. Another such element with `is:raw` ends the search, so that many unclosed ones do not take quadratic time.
+static bool has_raw_end(TSLexer *lexer, const Tag *tag) {
+    while (!lexer->eof(lexer)) {
+        if (lexer->lookahead != '<') {
+            advance(lexer);
+            continue;
+        }
+        advance(lexer);
+        bool closing = lexer->lookahead == '/';
+        if (closing) {
+            advance(lexer);
+        }
+        if (scan_name_of(lexer, tag)) {
+            if (closing) {
+                return true;
+            }
+            // `<p>` and `<li>` may be left open, so the next one ends the search whatever its attributes.
+            if (scan_has_is_raw(lexer) || tag_has_optional_end(tag)) {
+                return false;
+            }
+        }
+    }
+    return false;
+}
+
+// The content of an element with `is:raw`, up to its end tag.
+static bool scan_is_raw_text(const Tag *tag, TSLexer *lexer) {
+    bool has_text = false;
+
+    lexer->result_symbol = RAW_TEXT;
+    while (!lexer->eof(lexer)) {
+        if (lexer->lookahead != '<') {
+            advance(lexer);
+            has_text = true;
+            continue;
+        }
+        lexer->mark_end(lexer);
+        advance(lexer);
+        if (lexer->lookahead == '/') {
+            advance(lexer);
+            if (scan_name_of(lexer, tag)) {
+                return has_text;
+            }
+        }
+        has_text = true;
+    }
+
+    lexer->mark_end(lexer);
+    return has_text;
+}
+
+static TSSymbol html_start_tag_symbol(const Tag *tag, TSLexer *lexer, const bool *valid_symbols) {
+    if (tag->type == SCRIPT) {
+        return SCRIPT_START_TAG_NAME;
+    }
+    if (tag->type == STYLE) {
+        return STYLE_START_TAG_NAME;
+    }
+    uint32_t size = 0;
+    if (valid_symbols[RAW_ELEMENT_START_TAG_NAME] && !tag_is_void(tag) && end_tag_name(tag, &size) != NULL &&
+        scan_has_is_raw(lexer) && has_raw_end(lexer, tag)) {
+        return RAW_ELEMENT_START_TAG_NAME;
+    }
+    return START_TAG_NAME;
+}
+
 static bool scan_astro(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     // Error recovery asks for every token at once. The JavaScript tokens run far ahead, so offering them at each
     // position it tries would take quadratic time.
@@ -383,6 +556,10 @@ static bool scan_astro(Scanner *scanner, TSLexer *lexer, const bool *valid_symbo
     }
 
     if (valid_symbols[RAW_TEXT] && !valid_symbols[START_TAG_NAME] && !valid_symbols[END_TAG_NAME]) {
+        const Tag *tag = scanner->tags.size > 0 ? array_back(&scanner->tags) : NULL;
+        if (tag != NULL && tag->type != SCRIPT && tag->type != STYLE) {
+            return scan_is_raw_text(tag, lexer);
+        }
         return scan_raw_text(scanner, lexer);
     }
 

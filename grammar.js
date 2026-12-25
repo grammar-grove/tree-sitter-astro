@@ -22,6 +22,7 @@ module.exports = grammar(HTML, {
       $.attribute_backtick_string,
       $.permissible_text,
       $._fragment_tag_delim,
+      $._raw_element_start_tag_name,
     ]),
 
   rules: {
@@ -46,7 +47,14 @@ module.exports = grammar(HTML, {
 
     // `<title>` and `<textarea>` take interpolations, so HTML's raw character data does not apply.
     element: ($) =>
-      choice(seq($.start_tag, repeat($._node), choice($.end_tag, $._implicit_end_tag)), $.self_closing_tag),
+      choice(
+        seq($.start_tag, repeat($._node), choice($.end_tag, $._implicit_end_tag)),
+        // The content of an element with `is:raw` is text, as in `<code is:raw>{</code>`.
+        seq(alias($.raw_element_start_tag, $.start_tag), optional($.raw_text), $.end_tag),
+        $.self_closing_tag,
+      ),
+
+    raw_element_start_tag: ($) => seq("<", alias($._raw_element_start_tag_name, $.tag_name), repeat($.attribute), ">"),
 
     self_closing_tag: ($) => seq("<", alias($._start_tag_name, $.tag_name), repeat($.attribute), "/>"),
 

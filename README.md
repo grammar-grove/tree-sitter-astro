@@ -23,8 +23,7 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
   Where a `/` opens a regular expression is decided from what stands before it, without a JavaScript parser.
 - Inside an interpolation, a `<` and a letter start an element unless a name stands right before the `<`, which is
   how type arguments are written.
-- The content of an element with `is:raw` is parsed as markup, so a lone brace in it is an error: the scanner reads
-  a start tag before it knows the attributes.
+- An element with `is:raw` and no end tag of its own is read as markup, where Astro reads the rest of the file as text.
 - Tens of thousands of unclosed elements or fragments parse slowly: each one is recovered from at the end of the
   file. Real pages do not come close.
 

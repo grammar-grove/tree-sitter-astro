@@ -180,3 +180,106 @@ A > and a < that starts no tag are text
     (text)
     (end_tag
       (tag_name))))
+
+================================================================================
+Elements with is:raw hold raw text
+================================================================================
+
+<code is:raw title={"a>b"}>{ <b> </div></code>
+<Code is:raw>}</Code>
+<div>
+  <pre class="a" is:raw>{<pre</pre>
+</div>
+{ok && <span is:raw>{</span>}
+
+--------------------------------------------------------------------------------
+
+(document
+  (element
+    (start_tag
+      (tag_name)
+      (attribute
+        (attribute_name))
+      (attribute
+        (attribute_name)
+        (attribute_interpolation
+          (attribute_js_expr))))
+    (raw_text)
+    (end_tag
+      (tag_name)))
+  (element
+    (start_tag
+      (tag_name)
+      (attribute
+        (attribute_name)))
+    (raw_text)
+    (end_tag
+      (tag_name)))
+  (element
+    (start_tag
+      (tag_name))
+    (element
+      (start_tag
+        (tag_name)
+        (attribute
+          (attribute_name)
+          (quoted_attribute_value
+            (attribute_value)))
+        (attribute
+          (attribute_name)))
+      (raw_text)
+      (end_tag
+        (tag_name)))
+    (end_tag
+      (tag_name)))
+  (html_interpolation
+    (permissible_text)
+    (element
+      (start_tag
+        (tag_name)
+        (attribute
+          (attribute_name)))
+      (raw_text)
+      (end_tag
+        (tag_name)))))
+
+================================================================================
+is:raw with no end tag, self-closing and on a void element
+================================================================================
+
+<div><p is:raw>a</div>
+<div is:raw />
+<br is:raw>
+<p>{x}</p>
+
+--------------------------------------------------------------------------------
+
+(document
+  (element
+    (start_tag
+      (tag_name))
+    (element
+      (start_tag
+        (tag_name)
+        (attribute
+          (attribute_name)))
+      (text))
+    (end_tag
+      (tag_name)))
+  (element
+    (self_closing_tag
+      (tag_name)
+      (attribute
+        (attribute_name))))
+  (element
+    (start_tag
+      (tag_name)
+      (attribute
+        (attribute_name))))
+  (element
+    (start_tag
+      (tag_name))
+    (html_interpolation
+      (permissible_text))
+    (end_tag
+      (tag_name))))
