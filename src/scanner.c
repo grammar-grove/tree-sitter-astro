@@ -151,6 +151,7 @@ typedef struct {
     int32_t previous; // the character just read
     char word[8];     // the identifier that ends at `last`
     unsigned length;
+    bool is_property; // a `.` stands before that identifier
 } Code;
 
 static void code_read(Code *code, int32_t c) {
@@ -158,6 +159,7 @@ static void code_read(Code *code, int32_t c) {
         if (is_identifier_char(c)) {
             if (!is_identifier_char(code->previous)) {
                 code->length = 0;
+                code->is_property = code->last == '.';
             }
             if (code->length < sizeof(code->word)) {
                 code->word[code->length] = c < 0x80 ? (char)c : '?';
@@ -171,6 +173,10 @@ static void code_read(Code *code, int32_t c) {
 }
 
 static bool ends_with_keyword(const Code *code) {
+    // `size.default / 2` divides: a property may have the name of a keyword.
+    if (code->is_property) {
+        return false;
+    }
     static const char *const KEYWORDS[] = {"await",  "case",  "default", "delete", "else",  "in",
                                            "new",    "of",    "return",  "throw",  "typeof", "void",
                                            "yield"};
@@ -189,6 +195,10 @@ static bool regex_may_start(const Code *code) {
     }
     if (is_identifier_char(c)) {
         return ends_with_keyword(code);
+    }
+    // `</p>` in the JSX of an attribute closes an element.
+    if (c == '<' && code->previous == '<') {
+        return false;
     }
     if ((c == '+' || c == '-') && code->before == c) {
         return false;

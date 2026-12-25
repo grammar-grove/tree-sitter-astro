@@ -741,6 +741,10 @@
       "type": "PATTERN",
       "value": "([^<{}\\s]|<+[^A-Za-z!\\/?<>{}])(([^<{}]|<+[^A-Za-z!\\/?<>{}])*([^<{}\\s]|<+[^A-Za-z!\\/?<>{}]))?"
     },
+    "_space": {
+      "type": "PATTERN",
+      "value": "[\\s]+"
+    },
     "_node_with_permissible_text": {
       "type": "CHOICE",
       "members": [

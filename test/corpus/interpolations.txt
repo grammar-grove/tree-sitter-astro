@@ -176,3 +176,30 @@ Regular expressions holding quotes and braces
           (attribute_js_expr))))
     (end_tag
       (tag_name))))
+
+==================================
+A closing tag and a property named as a keyword are no regular expression
+==================================
+<A fallback={<p>Loading</p>} rest={<>x</>} />
+<A half={size.default / 2} />
+---
+
+(document
+  (element
+    (self_closing_tag
+      (tag_name)
+      (attribute
+        (attribute_name)
+        (attribute_interpolation
+          (attribute_js_expr)))
+      (attribute
+        (attribute_name)
+        (attribute_interpolation
+          (attribute_js_expr)))))
+  (element
+    (self_closing_tag
+      (tag_name)
+      (attribute
+        (attribute_name)
+        (attribute_interpolation
+          (attribute_js_expr))))))

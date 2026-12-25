@@ -1,5 +1,5 @@
 // Vendored from https://github.com/grammar-grove/tree-sitter-html (grammar.js) ~keep
-// at bc3216744c9207c7ead8de512ad89baf400217a9 by grammar-grove's grammars:sync. Do not edit: change grammar.js. ~keep
+// at 3ec486401e0991a83e4067c69b1fab5d72e661a9 by grammar-grove's grammars:sync. Do not edit: change grammar.js. ~keep
 // Copyright (c) 2014 Max Brunsfeld ~keep
 // Copyright (c) 2026 Grammar Grove contributors ~keep
 // MIT license, see ../LICENSE. ~keep
@@ -48,6 +48,7 @@ module.exports = grammar({
 
     _node: ($) =>
       choice(
+        $._space,
         $.doctype,
         $.processing_instruction,
         $.cdata,
@@ -141,12 +142,23 @@ module.exports = grammar({
 
     // Text keeps the whitespace around it; whitespace alone is not text. An `&` that cannot start a character
     // reference is text, and so is a `<` that cannot start a tag, as in `a < b`.
-    text: (_) =>
-      choice(
-        token(
-          /\s*([^<&\s]|&([^A-Za-z#<&]|#[^0-9xX<&])|<+[^\p{L}!\/?<&])([^<&]|&([^A-Za-z#<&]|#[^0-9xX<&])|<+[^\p{L}!\/?<&])*/,
+    // The leading whitespace is a token of its own: as part of the text token, the lexer would also give it to a `<`
+    // that follows whitespace alone, and every node opening there would start too early.
+    text: ($) =>
+      prec.right(
+        1,
+        choice(
+          seq(
+            optional($._space),
+            token(
+              /([^<&\s]|&([^A-Za-z#<&]|#[^0-9xX<&])|<+([^\p{L}!\/?<&]|&([^A-Za-z#<&]|#[^0-9xX<&])))([^<&]|&([^A-Za-z#<&]|#[^0-9xX<&])|<+([^\p{L}!\/?<&]|&([^A-Za-z#<&]|#[^0-9xX<&])))*/,
+            ),
+          ),
+          seq(optional($._space), "&"),
         ),
-        "&",
       ),
+
+    // Not the pattern of `extras`, which would make whitespace a token inside tags too.
+    _space: (_) => /[\s]+/,
   },
 });
