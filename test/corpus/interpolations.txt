@@ -1,0 +1,142 @@
+================================================================================
+Braces of a callback body
+================================================================================
+
+<ul>
+  {items.map((item) => {
+    // a stray } in a comment
+    const label = { name: item }.name;
+    return <li>{label}</li>;
+  })}
+</ul>
+
+--------------------------------------------------------------------------------
+
+(document
+  (element
+    (start_tag
+      (tag_name))
+    (html_interpolation
+      (permissible_text)
+      (element
+        (start_tag
+          (tag_name))
+        (html_interpolation
+          (permissible_text))
+        (end_tag
+          (tag_name)))
+      (permissible_text))
+    (end_tag
+      (tag_name))))
+
+================================================================================
+Object literals next to elements
+================================================================================
+
+<div>
+  {Object.keys({ a: 1 }).map((key) => ({ key }))}
+  {ok && <b>{{ key: 1 }.key}</b>}
+</div>
+
+--------------------------------------------------------------------------------
+
+(document
+  (element
+    (start_tag
+      (tag_name))
+    (html_interpolation
+      (permissible_text))
+    (html_interpolation
+      (permissible_text)
+      (element
+        (start_tag
+          (tag_name))
+        (html_interpolation
+          (permissible_text))
+        (end_tag
+          (tag_name))))
+    (end_tag
+      (tag_name))))
+
+================================================================================
+Closing brace right after an element inside a block
+================================================================================
+
+<div>{list.map(x => {return <i>{x}</i>})}</div>
+
+--------------------------------------------------------------------------------
+
+(document
+  (element
+    (start_tag
+      (tag_name))
+    (html_interpolation
+      (permissible_text)
+      (element
+        (start_tag
+          (tag_name))
+        (html_interpolation
+          (permissible_text))
+        (end_tag
+          (tag_name)))
+      (permissible_text))
+    (end_tag
+      (tag_name))))
+
+================================================================================
+Comparison operators are not tags
+================================================================================
+
+<p>{count < 2 ? "one" : count > 3 && "many"}</p>
+
+--------------------------------------------------------------------------------
+
+(document
+  (element
+    (start_tag
+      (tag_name))
+    (html_interpolation
+      (permissible_text))
+    (end_tag
+      (tag_name))))
+
+================================================================================
+Comment in an interpolation
+================================================================================
+
+<div>
+  {/* <p>hidden</p> } */}
+  <!-- shown -->
+</div>
+
+--------------------------------------------------------------------------------
+
+(document
+  (element
+    (start_tag
+      (tag_name))
+    (html_interpolation
+      (permissible_text))
+    (comment)
+    (end_tag
+      (tag_name))))
+
+================================================================================
+Void element in an interpolation
+================================================================================
+
+<div>{ok && <br>}</div>
+
+--------------------------------------------------------------------------------
+
+(document
+  (element
+    (start_tag
+      (tag_name))
+    (html_interpolation
+      (permissible_text)
+      (element
+        (start_tag
+          (tag_name))))
+    (end_tag
+      (tag_name))))

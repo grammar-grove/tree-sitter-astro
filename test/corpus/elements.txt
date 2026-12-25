@@ -1,0 +1,157 @@
+================================================================================
+Fragments
+================================================================================
+
+<>
+  <p>one</p>
+  <Fragment set:html={html} />
+  <>two</>
+</>
+
+--------------------------------------------------------------------------------
+
+(document
+  (element
+    (start_tag)
+    (element
+      (start_tag
+        (tag_name))
+      (text)
+      (end_tag
+        (tag_name)))
+    (element
+      (self_closing_tag
+        (tag_name)
+        (attribute
+          (attribute_name)
+          (attribute_interpolation
+            (attribute_js_expr)))))
+    (element
+      (start_tag)
+      (text)
+      (end_tag))
+    (end_tag)))
+
+================================================================================
+Capitalised component is not a void element
+================================================================================
+
+<Image>caption</Image>
+<image src="a.png">
+<p>next</p>
+
+--------------------------------------------------------------------------------
+
+(document
+  (element
+    (start_tag
+      (tag_name))
+    (text)
+    (end_tag
+      (tag_name)))
+  (element
+    (start_tag
+      (tag_name)
+      (attribute
+        (attribute_name)
+        (quoted_attribute_value
+          (attribute_value)))))
+  (element
+    (start_tag
+      (tag_name))
+    (text)
+    (end_tag
+      (tag_name))))
+
+================================================================================
+Interpolation in a title and a textarea
+================================================================================
+
+<title>{title} | Site</title>
+<textarea>{value}</textarea>
+
+--------------------------------------------------------------------------------
+
+(document
+  (element
+    (start_tag
+      (tag_name))
+    (html_interpolation
+      (permissible_text))
+    (text)
+    (end_tag
+      (tag_name)))
+  (element
+    (start_tag
+      (tag_name))
+    (html_interpolation
+      (permissible_text))
+    (end_tag
+      (tag_name))))
+
+================================================================================
+Script and style with attributes
+================================================================================
+
+<script define:vars={{ a }}>
+  if (a < 1) {}
+</script>
+<style lang="scss">
+  a { b { c: d; } }
+</style>
+<script src="./a.ts" />
+
+--------------------------------------------------------------------------------
+
+(document
+  (script_element
+    (start_tag
+      (tag_name)
+      (attribute
+        (attribute_name)
+        (attribute_interpolation
+          (attribute_js_expr))))
+    (raw_text)
+    (end_tag
+      (tag_name)))
+  (style_element
+    (start_tag
+      (tag_name)
+      (attribute
+        (attribute_name)
+        (quoted_attribute_value
+          (attribute_value))))
+    (raw_text)
+    (end_tag
+      (tag_name)))
+  (script_element
+    (self_closing_tag
+      (tag_name)
+      (attribute
+        (attribute_name)
+        (quoted_attribute_value
+          (attribute_value))))))
+
+================================================================================
+Character reference in an attribute value
+================================================================================
+
+<a title="a &amp; b" {...rest}>x &lt; y</a>
+
+--------------------------------------------------------------------------------
+
+(document
+  (element
+    (start_tag
+      (tag_name)
+      (attribute
+        (attribute_name)
+        (quoted_attribute_value
+          (attribute_value
+            (entity))))
+      (attribute
+        (attribute_interpolation
+          (attribute_js_expr))))
+    (text)
+    (end_tag
+      (tag_name))))

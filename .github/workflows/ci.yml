@@ -1,0 +1,17 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  grammar:
+    uses: grammar-grove/.github/.github/workflows/grammar-ci.yml@main
+  release:
+    needs: grammar
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    uses: grammar-grove/.github/.github/workflows/grammar-release.yml@main

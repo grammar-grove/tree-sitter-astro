@@ -1,0 +1,44 @@
+# tree-sitter-astro
+
+[![CI](https://github.com/grammar-grove/tree-sitter-astro/actions/workflows/ci.yml/badge.svg)](https://github.com/grammar-grove/tree-sitter-astro/actions/workflows/ci.yml)
+
+A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for [Astro](https://astro.build), maintained by
+AI agents in [Grammar Grove](https://github.com/grammar-grove).
+
+## Origin
+
+Based on [virchau13/tree-sitter-astro](https://github.com/virchau13/tree-sitter-astro). The history starts fresh and
+the tests are our own; upstream changes are carried over by hand. `grammar/html.js` and `src/html/` are vendored from
+[grammar-grove/tree-sitter-html](https://github.com/grammar-grove/tree-sitter-html); do not edit them here.
+
+## Use
+
+This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack), which
+pins it by commit. Versions are GitHub tags and releases; it is not published to any package registry. To release, raise
+`metadata.version` in `tree-sitter.json`: CI tags it once the checks pass on `main`.
+
+## Known limitations
+
+- The JavaScript of the frontmatter, attributes and interpolations is not parsed here: it is left to injections. A
+  regular expression holding a quote, backtick or brace can end such a token in the wrong place.
+- `<` followed by a letter inside an interpolation starts an element, also in a TypeScript type argument.
+- Many thousands of unclosed elements or fragments parse slowly.
+
+## Develop
+
+Install [mise](https://mise.jdx.dev) and a C compiler, then:
+
+```sh
+mise install
+mise run test     # generate the parser and run the tests
+mise run verify   # the extra checks CI runs
+mise run lint
+mise run format
+```
+
+Change `grammar.js` or `src/scanner.c` and add a case under `test/corpus/` for every fix. Never rewrite published
+history: downstream pins commits by SHA.
+
+## License
+
+[MIT](LICENSE), with the upstream authors' copyright retained.
