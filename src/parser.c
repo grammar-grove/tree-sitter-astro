@@ -9,10 +9,10 @@
 #define LANGUAGE_VERSION 15
 #define STATE_COUNT 166
 #define LARGE_STATE_COUNT 2
-#define SYMBOL_COUNT 71
+#define SYMBOL_COUNT 72
 #define ALIAS_COUNT 0
-#define TOKEN_COUNT 44
-#define EXTERNAL_TOKEN_COUNT 18
+#define TOKEN_COUNT 45
+#define EXTERNAL_TOKEN_COUNT 19
 #define FIELD_COUNT 0
 #define MAX_ALIAS_SEQUENCE_LENGTH 4
 #define MAX_RESERVED_WORD_SET_SIZE 0
@@ -56,40 +56,41 @@ enum ts_symbol_identifiers {
   sym_comment = 34,
   sym__rcdata_start_tag_name = 35,
   sym__rcdata_text = 36,
-  sym__html_interpolation_start = 37,
-  sym__html_interpolation_end = 38,
-  sym_frontmatter_js_block = 39,
-  sym_attribute_js_expr = 40,
-  sym_attribute_backtick_string = 41,
-  sym_permissible_text = 42,
-  sym__fragment_tag_delim = 43,
-  sym_document = 44,
-  sym_doctype = 45,
-  sym__node = 46,
-  sym_element = 47,
-  sym_script_element = 48,
-  sym_style_element = 49,
-  sym_start_tag = 50,
-  sym_script_start_tag = 51,
-  sym_style_start_tag = 52,
-  sym_self_closing_tag = 53,
-  sym_end_tag = 54,
-  sym_erroneous_end_tag = 55,
-  sym_attribute = 56,
-  sym_attribute_value = 57,
-  sym_quoted_attribute_value = 58,
-  aux_sym__single_quoted_value = 59,
-  aux_sym__double_quoted_value = 60,
-  sym__node_with_permissible_text = 61,
-  sym_frontmatter = 62,
-  sym_attribute_interpolation = 63,
-  sym_html_interpolation = 64,
-  sym_self_closing_script_tag = 65,
-  sym_self_closing_style_tag = 66,
-  aux_sym_document_repeat1 = 67,
-  aux_sym_start_tag_repeat1 = 68,
-  aux_sym_attribute_value_repeat1 = 69,
-  aux_sym_html_interpolation_repeat1 = 70,
+  sym_cdata = 37,
+  sym__html_interpolation_start = 38,
+  sym__html_interpolation_end = 39,
+  sym_frontmatter_js_block = 40,
+  sym_attribute_js_expr = 41,
+  sym_attribute_backtick_string = 42,
+  sym_permissible_text = 43,
+  sym__fragment_tag_delim = 44,
+  sym_document = 45,
+  sym_doctype = 46,
+  sym__node = 47,
+  sym_element = 48,
+  sym_script_element = 49,
+  sym_style_element = 50,
+  sym_start_tag = 51,
+  sym_script_start_tag = 52,
+  sym_style_start_tag = 53,
+  sym_self_closing_tag = 54,
+  sym_end_tag = 55,
+  sym_erroneous_end_tag = 56,
+  sym_attribute = 57,
+  sym_attribute_value = 58,
+  sym_quoted_attribute_value = 59,
+  aux_sym__single_quoted_value = 60,
+  aux_sym__double_quoted_value = 61,
+  sym__node_with_permissible_text = 62,
+  sym_frontmatter = 63,
+  sym_attribute_interpolation = 64,
+  sym_html_interpolation = 65,
+  sym_self_closing_script_tag = 66,
+  sym_self_closing_style_tag = 67,
+  aux_sym_document_repeat1 = 68,
+  aux_sym_start_tag_repeat1 = 69,
+  aux_sym_attribute_value_repeat1 = 70,
+  aux_sym_html_interpolation_repeat1 = 71,
 };
 
 static const char * const ts_symbol_names[] = {
@@ -130,6 +131,7 @@ static const char * const ts_symbol_names[] = {
   [sym_comment] = "comment",
   [sym__rcdata_start_tag_name] = "_rcdata_start_tag_name",
   [sym__rcdata_text] = "_rcdata_text",
+  [sym_cdata] = "cdata",
   [sym__html_interpolation_start] = "{",
   [sym__html_interpolation_end] = "}",
   [sym_frontmatter_js_block] = "frontmatter_js_block",
@@ -204,6 +206,7 @@ static const TSSymbol ts_symbol_map[] = {
   [sym_comment] = sym_comment,
   [sym__rcdata_start_tag_name] = sym__rcdata_start_tag_name,
   [sym__rcdata_text] = sym__rcdata_text,
+  [sym_cdata] = sym_cdata,
   [sym__html_interpolation_start] = anon_sym_LBRACE,
   [sym__html_interpolation_end] = anon_sym_RBRACE,
   [sym_frontmatter_js_block] = sym_frontmatter_js_block,
@@ -387,6 +390,10 @@ static const TSSymbolMetadata ts_symbol_metadata[] = {
   },
   [sym__rcdata_text] = {
     .visible = false,
+    .named = true,
+  },
+  [sym_cdata] = {
+    .visible = true,
     .named = true,
   },
   [sym__html_interpolation_start] = {
@@ -2107,6 +2114,7 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][SYMBOL_COUNT] = {
     [sym_comment] = ACTIONS(1),
     [sym__rcdata_start_tag_name] = ACTIONS(1),
     [sym__rcdata_text] = ACTIONS(1),
+    [sym_cdata] = ACTIONS(1),
     [sym__html_interpolation_start] = ACTIONS(1),
     [sym__html_interpolation_end] = ACTIONS(1),
     [sym_frontmatter_js_block] = ACTIONS(1),
@@ -4373,13 +4381,14 @@ enum ts_external_scanner_symbol_identifiers {
   ts_external_token_comment = 8,
   ts_external_token__rcdata_start_tag_name = 9,
   ts_external_token__rcdata_text = 10,
-  ts_external_token__html_interpolation_start = 11,
-  ts_external_token__html_interpolation_end = 12,
-  ts_external_token_frontmatter_js_block = 13,
-  ts_external_token_attribute_js_expr = 14,
-  ts_external_token_attribute_backtick_string = 15,
-  ts_external_token_permissible_text = 16,
-  ts_external_token__fragment_tag_delim = 17,
+  ts_external_token_cdata = 11,
+  ts_external_token__html_interpolation_start = 12,
+  ts_external_token__html_interpolation_end = 13,
+  ts_external_token_frontmatter_js_block = 14,
+  ts_external_token_attribute_js_expr = 15,
+  ts_external_token_attribute_backtick_string = 16,
+  ts_external_token_permissible_text = 17,
+  ts_external_token__fragment_tag_delim = 18,
 };
 
 static const TSSymbol ts_external_scanner_symbol_map[EXTERNAL_TOKEN_COUNT] = {
@@ -4394,6 +4403,7 @@ static const TSSymbol ts_external_scanner_symbol_map[EXTERNAL_TOKEN_COUNT] = {
   [ts_external_token_comment] = sym_comment,
   [ts_external_token__rcdata_start_tag_name] = sym__rcdata_start_tag_name,
   [ts_external_token__rcdata_text] = sym__rcdata_text,
+  [ts_external_token_cdata] = sym_cdata,
   [ts_external_token__html_interpolation_start] = sym__html_interpolation_start,
   [ts_external_token__html_interpolation_end] = sym__html_interpolation_end,
   [ts_external_token_frontmatter_js_block] = sym_frontmatter_js_block,
@@ -4416,6 +4426,7 @@ static const bool ts_external_scanner_states[14][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_comment] = true,
     [ts_external_token__rcdata_start_tag_name] = true,
     [ts_external_token__rcdata_text] = true,
+    [ts_external_token_cdata] = true,
     [ts_external_token__html_interpolation_start] = true,
     [ts_external_token__html_interpolation_end] = true,
     [ts_external_token_frontmatter_js_block] = true,
@@ -4529,7 +4540,7 @@ TS_PUBLIC const TSLanguage *tree_sitter_astro(void) {
     .metadata = {
       .major_version = 0,
       .minor_version = 1,
-      .patch_version = 0,
+      .patch_version = 1,
     },
   };
   return &language;

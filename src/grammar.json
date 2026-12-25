@@ -94,6 +94,10 @@
         }
       ]
     },
+    "processing_instruction": {
+      "type": "PATTERN",
+      "value": "<\\?([^?<]|\\?+[^?<>])*\\?+>"
+    },
     "element": {
       "type": "CHOICE",
       "members": [
@@ -963,6 +967,10 @@
     {
       "type": "SYMBOL",
       "name": "_rcdata_text"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "cdata"
     },
     {
       "type": "SYMBOL",

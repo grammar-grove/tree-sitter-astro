@@ -366,6 +366,10 @@ static bool scan_astro(Scanner *scanner, TSLexer *lexer, const bool *valid_symbo
                 return valid_symbols[START_TAG_NAME] ? scan_start_tag_name(scanner, lexer, valid_symbols)
                                                      : scan_end_tag_name(scanner, lexer);
             }
+            // An end tag with no element open, as in HTML.
+            if (valid_symbols[ERRONEOUS_END_TAG_NAME] && !valid_symbols[RAW_TEXT] && scanner->tags.size == 0) {
+                return scan_end_tag_name(scanner, lexer);
+            }
     }
 
     return valid_symbols[PERMISSIBLE_TEXT] && scan_permissible_text(scanner, lexer);
