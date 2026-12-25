@@ -4540,7 +4540,7 @@ TS_PUBLIC const TSLanguage *tree_sitter_astro(void) {
     .metadata = {
       .major_version = 0,
       .minor_version = 1,
-      .patch_version = 1,
+      .patch_version = 0,
     },
   };
   return &language;
