@@ -19,10 +19,14 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
 
 ## Known limitations
 
-- The JavaScript of the frontmatter, attributes and interpolations is not parsed here: it is left to injections. A
-  regular expression holding a quote, backtick or brace can end such a token in the wrong place.
-- `<` followed by a letter inside an interpolation starts an element, also in a TypeScript type argument.
-- Many thousands of unclosed elements or fragments parse slowly.
+- The JavaScript of the frontmatter, attributes and interpolations is not parsed here: it is left to injections.
+  Where a `/` opens a regular expression is decided from what stands before it, without a JavaScript parser.
+- Inside an interpolation, a `<` and a letter start an element unless a name stands right before the `<`, which is
+  how type arguments are written.
+- The content of an element with `is:raw` is parsed as markup, so a lone brace in it is an error: the scanner reads
+  a start tag before it knows the attributes.
+- Tens of thousands of unclosed elements or fragments parse slowly: each one is recovered from at the end of the
+  file. Real pages do not come close.
 
 ## Develop
 

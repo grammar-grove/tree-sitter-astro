@@ -1,5 +1,5 @@
 // Vendored from https://github.com/grammar-grove/tree-sitter-html (src/scanner.c) ~keep
-// at 7ebb7bafaf672ef6227c2eaf626cd4f7376d3428 by grammar-grove's grammars:sync. Do not edit: change grammar.js. ~keep
+// at bc3216744c9207c7ead8de512ad89baf400217a9 by grammar-grove's grammars:sync. Do not edit: change grammar.js. ~keep
 // Copyright (c) 2014 Max Brunsfeld ~keep
 // Copyright (c) 2026 Grammar Grove contributors ~keep
 // MIT license, see ../LICENSE. ~keep
@@ -434,6 +434,35 @@ static bool at_max_depth(const Scanner *scanner, const Tag *next) {
            (parent->custom_tag_name.contents[0] != '>' && parent->custom_tag_name.contents[0] != '{');
 }
 
+// The elements whose end tag HTML lets a page leave out.
+static bool tag_has_optional_end(const Tag *tag) {
+    switch (tag->type) {
+        case BODY:
+        case CAPTION:
+        case COLGROUP:
+        case DD:
+        case DT:
+        case HEAD:
+        case HTML:
+        case LI:
+        case OPTGROUP:
+        case OPTION:
+        case P:
+        case RB:
+        case RP:
+        case RT:
+        case TBODY:
+        case TD:
+        case TFOOT:
+        case TH:
+        case THEAD:
+        case TR:
+            return true;
+        default:
+            return false;
+    }
+}
+
 static bool scan_implicit_end_tag(Scanner *scanner, TSLexer *lexer) {
     Tag *parent = scanner->tags.size == 0 ? NULL : array_back(&scanner->tags);
 
@@ -446,6 +475,10 @@ static bool scan_implicit_end_tag(Scanner *scanner, TSLexer *lexer) {
             pop_tag(scanner);
             lexer->result_symbol = IMPLICIT_END_TAG;
             return true;
+        }
+        // A `<` that no letter follows is text.
+        if (!iswalpha(lexer->lookahead) && !lexer->eof(lexer)) {
+            return false;
         }
     }
 
@@ -479,7 +512,7 @@ static bool scan_implicit_end_tag(Scanner *scanner, TSLexer *lexer) {
         (
             !tag_can_contain(parent, &next_tag) ||
             at_max_depth(scanner, &next_tag) ||
-            ((parent->type == HTML || parent->type == HEAD || parent->type == BODY) && lexer->eof(lexer))
+            (tag_has_optional_end(parent) && lexer->eof(lexer))
         )
     ) {
         pop_tag(scanner);

@@ -86,7 +86,7 @@ module.exports = grammar(HTML, {
 
     style_element: ($, original) => choice(original, alias($.self_closing_style_tag, $.self_closing_tag)),
 
-    // Braces can only be written as character references.
-    text: (_) => /[^<>{}\s]([^<>{}]*[^<>{}\s])?/,
+    // Braces can only be written as character references. A `<` that starts no markup is text.
+    text: (_) => /([^<{}\s]|<+[^A-Za-z!\/?<>{}])(([^<{}]|<+[^A-Za-z!\/?<>{}])*([^<{}\s]|<+[^A-Za-z!\/?<>{}]))?/,
   },
 });

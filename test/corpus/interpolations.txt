@@ -140,3 +140,39 @@ Void element in an interpolation
           (tag_name))))
     (end_tag
       (tag_name))))
+
+==================================
+A < right after a name is a type argument
+==================================
+{useState<string>()}
+{list as Array<number>}
+---
+
+(document
+  (html_interpolation
+    (permissible_text))
+  (html_interpolation
+    (permissible_text)))
+
+==================================
+Regular expressions holding quotes and braces
+==================================
+{a.replace(/"/g, "x")}
+{a.split(/}/)}
+<div a={/`/.test(x)}></div>
+---
+
+(document
+  (html_interpolation
+    (permissible_text))
+  (html_interpolation
+    (permissible_text))
+  (element
+    (start_tag
+      (tag_name)
+      (attribute
+        (attribute_name)
+        (attribute_interpolation
+          (attribute_js_expr))))
+    (end_tag
+      (tag_name))))

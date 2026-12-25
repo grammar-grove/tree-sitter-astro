@@ -107,3 +107,19 @@ const quote = /'/;
     (text)
     (end_tag
       (tag_name))))
+
+==================================
+A regular expression holding a backtick
+==================================
+---
+const a = /`/g;
+---
+<p/>
+---
+
+(document
+  (frontmatter
+    (frontmatter_js_block))
+  (element
+    (self_closing_tag
+      (tag_name))))

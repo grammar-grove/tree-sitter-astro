@@ -142,6 +142,97 @@ static void skip_template_string(TSLexer *lexer) {
     array_delete(&braces);
 }
 
+static inline bool is_identifier_char(int32_t c) { return iswalnum(c) || c == '_' || c == '$'; }
+
+// The JavaScript read so far, as far as it decides what a `/` or a `<` is.
+typedef struct {
+    int32_t last;     // the last character that is neither whitespace nor part of a comment, 0 at the start
+    int32_t before;   // the character right in front of it, whitespace included
+    int32_t previous; // the character just read
+    char word[8];     // the identifier that ends at `last`
+    unsigned length;
+} Code;
+
+static void code_read(Code *code, int32_t c) {
+    if (!iswspace(c)) {
+        if (is_identifier_char(c)) {
+            if (!is_identifier_char(code->previous)) {
+                code->length = 0;
+            }
+            if (code->length < sizeof(code->word)) {
+                code->word[code->length] = c < 0x80 ? (char)c : '?';
+            }
+            code->length++;
+        }
+        code->before = code->previous;
+        code->last = c;
+    }
+    code->previous = c;
+}
+
+static bool ends_with_keyword(const Code *code) {
+    static const char *const KEYWORDS[] = {"await",  "case",  "default", "delete", "else",  "in",
+                                           "new",    "of",    "return",  "throw",  "typeof", "void",
+                                           "yield"};
+    for (unsigned i = 0; i < sizeof(KEYWORDS) / sizeof(*KEYWORDS); i++) {
+        if (strlen(KEYWORDS[i]) == code->length && strncmp(KEYWORDS[i], code->word, code->length) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool regex_may_start(const Code *code) {
+    int32_t c = code->last;
+    if (c == 0) {
+        return true;
+    }
+    if (is_identifier_char(c)) {
+        return ends_with_keyword(code);
+    }
+    if ((c == '+' || c == '-') && code->before == c) {
+        return false;
+    }
+    // `a! / 2` asserts in TypeScript; `!/x/` negates.
+    if (c == '!' && (is_identifier_char(code->before) || code->before == ')' || code->before == ']')) {
+        return false;
+    }
+    return c < 0x80 && strchr("(,=:[?;{&|+-*%^~!<>", (int)c) != NULL;
+}
+
+// Consumes a regular expression after its opening slash. It cannot span lines.
+static void skip_regex(TSLexer *lexer) {
+    bool in_class = false;
+    while (!lexer->eof(lexer) && lexer->lookahead != '\n' && lexer->lookahead != '\r') {
+        int32_t c = lexer->lookahead;
+        advance(lexer);
+        if (c == '\\') {
+            if (lexer->lookahead != '\n' && lexer->lookahead != '\r') {
+                advance(lexer);
+            }
+        } else if (c == '[') {
+            in_class = true;
+        } else if (c == ']') {
+            in_class = false;
+        } else if (c == '/' && !in_class) {
+            return;
+        }
+    }
+}
+
+// What a `/`, already read, starts: a comment, a regular expression or nothing more.
+static void skip_slash(TSLexer *lexer, Code *code) {
+    if (lexer->lookahead == '/' || lexer->lookahead == '*') {
+        skip_comment(lexer);
+        code->previous = ' ';
+    } else if (regex_may_start(code) && !(code->last == 0 && iswspace(lexer->lookahead))) {
+        skip_regex(lexer);
+        code_read(code, ')'); // a `/` after it divides
+    } else {
+        code_read(code, '/');
+    }
+}
+
 static void skip_js_string(TSLexer *lexer) {
     if (lexer->lookahead == '`') {
         skip_template_string(lexer);
@@ -158,6 +249,7 @@ static bool scan_frontmatter(TSLexer *lexer) {
     // The newline after the opening `---` has been skipped already.
     unsigned matched = 1;
 
+    Code code = {0};
     lexer->result_symbol = FRONTMATTER_JS_BLOCK;
     lexer->mark_end(lexer);
     while (!lexer->eof(lexer)) {
@@ -178,10 +270,13 @@ static bool scan_frontmatter(TSLexer *lexer) {
         matched = c == '\n' ? 1 : 0;
         if (is_js_quote(c)) {
             skip_js_string(lexer);
+            code_read(&code, ')');
         } else {
             advance(lexer);
             if (c == '/') {
-                skip_comment(lexer);
+                skip_slash(lexer, &code);
+            } else {
+                code_read(&code, c);
             }
         }
     }
@@ -191,6 +286,7 @@ static bool scan_frontmatter(TSLexer *lexer) {
 // The JavaScript of an attribute, up to the unbalanced `}`.
 static bool scan_attribute_expression(TSLexer *lexer) {
     uint32_t braces = 0;
+    Code code = {0};
 
     lexer->result_symbol = ATTRIBUTE_JS_EXPR;
     while (!lexer->eof(lexer)) {
@@ -200,16 +296,20 @@ static bool scan_attribute_expression(TSLexer *lexer) {
         }
         if (is_js_quote(c)) {
             skip_js_string(lexer);
+            code_read(&code, ')');
             continue;
         }
         advance(lexer);
         if (c == '/') {
-            skip_comment(lexer);
-        } else if (c == '{') {
+            skip_slash(lexer, &code);
+            continue;
+        }
+        if (c == '{') {
             braces++;
         } else if (c == '}') {
             braces--;
         }
+        code_read(&code, c);
     }
     lexer->mark_end(lexer);
     return true;
@@ -224,6 +324,7 @@ static bool starts_markup(int32_t c) { return is_ascii_alpha(c) || c == '/' || c
 static bool scan_permissible_text(Scanner *scanner, TSLexer *lexer) {
     uint32_t depth = brace_depth(scanner);
     bool has_text = false;
+    Code code = {0};
 
     lexer->result_symbol = PERMISSIBLE_TEXT;
     while (!lexer->eof(lexer)) {
@@ -233,16 +334,24 @@ static bool scan_permissible_text(Scanner *scanner, TSLexer *lexer) {
         }
         if (is_js_quote(c)) {
             skip_js_string(lexer);
+            code_read(&code, ')');
         } else {
             advance(lexer);
-            if (c == '{') {
-                depth++;
-            } else if (c == '}') {
-                depth--;
-            } else if (c == '/') {
-                skip_comment(lexer);
-            } else if (c == '<' && starts_markup(lexer->lookahead)) {
-                break;
+            if (c == '/') {
+                skip_slash(lexer, &code);
+            } else {
+                // `<` right after a name, as in `useState<string>`, is a type argument or a comparison.
+                if (c == '<' && starts_markup(lexer->lookahead) &&
+                    !(is_ascii_alpha(lexer->lookahead) && is_identifier_char(code.previous) &&
+                      !ends_with_keyword(&code))) {
+                    break;
+                }
+                if (c == '{') {
+                    depth++;
+                } else if (c == '}') {
+                    depth--;
+                }
+                code_read(&code, c);
             }
         }
         has_text = true;
